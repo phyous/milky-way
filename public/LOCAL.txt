@@ -1,0 +1,20 @@
+Local stars — HYG Database v4.1 by David Nash / Astronexus
+
+Source and field definitions
+https://github.com/astronexus/HYG-Database/tree/c7f7f883fe678cc7680169a50ccd7dcc49b060ce/hyg
+https://github.com/astronexus/HYG-Database/blob/c7f7f883fe678cc7680169a50ccd7dcc49b060ce/hyg/CURRENT/LICENSE
+
+The source and this adapted data file (local.bin) are licensed under
+Creative Commons Attribution-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+This adaptation filters HYG to 68,559 records with color and distance
+data, sorts by apparent visual magnitude and transforms the J2000 positions
+into Sun-relative Galactic coordinates. Each little-endian float32 record
+contains x, y, z in thousands of light-years, absolute visual magnitude
+and B−V color index. The positive axes point toward Galactic longitude
+90 degrees, Galactic north and the Galactic anticenter, respectively.
+
+The sample includes distances up to 250 parsecs, with brighter stars
+(apparent visual magnitude 6.5 or less) included out to 1,000 parsecs.
+The catalogue is incomplete and its distances are estimates.
