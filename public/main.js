@@ -1,6 +1,7 @@
+import {Atlas} from './atlas.js';
 import {Galaxy,load,projection,SUN,clamp,length,diff} from './engine.js';
 import {Navigation} from './navigate.js';
-import {frame} from './journey.js';
+import {frame,wide} from './journey.js';
 import {available,start} from './motion.js';
 import {$,notice,playIcon,installDialogs,landmarks,placeLabels} from './ui.js';
 
@@ -12,7 +13,23 @@ let scene,stars,raf=0,prev=0,steady=0,modal=false,movie=false;
 let sensor=null,sensorID=0,dirty=true,labels=true;
 let gps=null,playState=null,lastView='';
 const pressed=new Map();
-let tap=null;
+let tap=null,atlas=null;
+const local=()=>atlas?.flight;
+const nav=()=>local()||cam;
+function arrive(system){
+ takeControl();cam.stop();
+ const sky=local()?.sky||frame(cam.pose,innerWidth/innerHeight);
+ try{atlas.start(system,sky,reduced.matches)}
+ catch(error){console.error(error);notice('Planet view unavailable. Try reloading.');return}
+ refresh();
+}
+function depart(){
+ if(local()){
+   atlas.end();playState=null;gps=null;
+   $('space').focus({preventScroll:true});
+   refresh();
+ }
+}
 let performanceLevel=mobile.matches?1:2,slow=0,fast=0;
 const levels=[
   {pixels:142000,budget:52,points:.36},
@@ -53,14 +70,14 @@ function sync(s){
   $('distance').parentElement.style.setProperty('--pos',100-cam.amount*100+'%');
   const visible=labels&&(s.build??1)>.99&&!cam.travel;
   $('skyLabels').hidden=!visible;
-  if(visible)placeLabels(projection(innerWidth,innerHeight,s).project,stars,innerWidth,innerHeight,length(diff(s.pos,SUN)),SUN);
+  if(visible)atlas.landmarks=placeLabels(projection(innerWidth,innerHeight,s).project,stars,innerWidth,innerHeight,length(diff(s.pos,SUN)),SUN);
 }
 function draw(now){
   raf=0;
   if(movie||modal||document.hidden){prev=0;return}
   const delta=prev?(now-prev)/1000:1/60;
   const dt=clamp(delta,.001,.1);
-  if(prev&&(cam.active||pressed.size||sensor)){
+  if(prev&&(nav().active||pressed.size||sensor)){
     slow=delta>.037?slow+1:Math.max(0,slow-1);
     fast=delta<.020?fast+1:Math.max(0,fast-2);
     if(slow>6||fast>50){
@@ -69,18 +86,23 @@ function draw(now){
     }
   }
   prev=now;
-  const moving=cam.active||pressed.size;
+  const moving=nav().active||pressed.size;
   if(moving||dirty)steady=now;
   const refine=!moving&&!dirty&&now-steady>145;
   if(moving||refine||dirty){
-    cam.tick(dt);
+    if(!local())cam.tick(dt);
     const s=frame(cam.pose,innerWidth/innerHeight);
     if(sensor)s.roll=0;
-    sync(s);
+    if(!local())sync(s);
     const {pixels,budget,points}=levels[performanceLevel];
     const maxSamples=mobile.matches?172:265;
     const scale=Math.min(1,Math.sqrt((refine?(mobile.matches?1200000:3200000):pixels)/(canvas.width*canvas.height)));
-    scene.render(s,{scale,budget:refine?maxSamples:budget,points:refine?1:points});
+    const quality={scale,budget:refine?maxSamples:budget,points:refine?1:points};
+    if(local())atlas.render(dt,quality,labels);
+    else {
+      scene.render(s,quality);
+      atlas.sky(s,!$('skyLabels').hidden);
+    }
     dirty=false;
     document.body.classList.remove('loading');
   }
@@ -98,30 +120,33 @@ function takeControl(){
   $('hint').classList.add('hidden');refresh();
 }
 function visit(key){
-  takeControl();
+  takeControl();depart();
   if(key==='inside'&&length(diff(cam.pose.pos,SUN))<.01&&cam.mode!=='intro')cam.materialize();
   else cam.visit(key);
 }
 function replay(){
   if(movie){video.currentTime=0;video.play().catch(()=>{});return}
+  if(local()){arrive(local().system);return}
   takeControl();cam.replay();
 }
 function toggle(){
   if(movie){if(video.paused)video.play().catch(()=>{});else video.pause();return}
-  takeControl();cam.toggle();
+  takeControl();
+  if(local())local().paused=!local().paused;else cam.toggle();
 }
 let resumeFilm=false;
-installDialogs(open=>{
+function panelChange(open){
   modal=open;
   if(open){
     stopSensor();cam.keys.clear();prev=0;
     if(movie){resumeFilm=!video.paused;video.pause()}
   }else if(movie&&resumeFilm)video.play().catch(()=>{});
   else refresh();
-});
+}
+installDialogs(panelChange);
 $('play').onclick=toggle;
 $('replay').onclick=replay;
-$('sun').onclick=$('inside').onclick=()=>visit('inside');
+$('inside').onclick=()=>visit('inside');
 for(const key of ['galaxy','core'])$(key).onclick=()=>visit(key);
 $('labels').onclick=()=>{
   labels=!labels;
@@ -152,17 +177,22 @@ $('motion').onclick=async()=>{
     notice('Turn your phone to look around');
   }catch{if(id===sensorID)notice('Motion unavailable. Drag to look around.')}
 };
-function changeZoom(n){takeControl();cam.zoomBy(n)}
+function changeZoom(n){takeControl();nav().zoomBy(n*(local()?3.45:1))}
 $('plus').onclick=()=>changeZoom(.080);
 $('minus').onclick=()=>changeZoom(-.080);
-$('distance').oninput=e=>{takeControl();cam.setZoom(e.target.value/1000)};
-canvas.addEventListener('wheel',e=>{
+$('distance').oninput=e=>{
+  takeControl();
+  const f=local(),p=e.target.value/1000;
+  if(f)f.setZoom(-.86+p*(f.focused?1.38:2.58));else cam.setZoom(p);
+};
+const surface=document.querySelector('main');
+surface.addEventListener('wheel',e=>{
   e.preventDefault();
   changeZoom(-clamp(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?200:1)*(e.ctrlKey?.0028:.00043),-.15,.15));
 },{passive:false});
-canvas.addEventListener('pointerdown',e=>{
+surface.addEventListener('pointerdown',e=>{
   if(e.button!==0)return;
-  if(!pressed.size)tap={x:e.clientX,y:e.clientY};
+  if(!pressed.size)tap={x:e.clientX,y:e.clientY,button:e.target.closest('button')};
   else {tap=null;takeControl();cam.stop()}
   canvas.setPointerCapture(e.pointerId);
   pressed.set(e.pointerId,[e.clientX,e.clientY]);
@@ -171,36 +201,52 @@ function span(){
   const [a,b]=pressed.values();
   return Math.max(15,Math.hypot(a[0]-b[0],a[1]-b[1]));
 }
-canvas.addEventListener('pointermove',e=>{
+surface.addEventListener('pointermove',e=>{
   const last=pressed.get(e.pointerId);
-  if(!last)return;
+  if(!last){
+    if(atlas&&!pressed.size)canvas.style.cursor=atlas.hit(e.clientX,e.clientY)?'pointer':'';
+    return;
+  }
   if(tap){
     if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<4)return;
     tap=null;takeControl();cam.stop();
   }
   const before=pressed.size===2?span():0;
   pressed.set(e.pointerId,[e.clientX,e.clientY]);
-  if(pressed.size===2)cam.zoomBy(Math.log(span()/before)*.257);
+  if(pressed.size===2)nav().zoomBy(Math.log(span()/before)*(local() ? .98 : .257));
   if(pressed.size===1){
     const outside=cam.view==='galaxy'&&!cam.free;
     const speed=(outside?3.9:2.63)/Math.max(380,Math.min(innerWidth,innerHeight));
-    cam.aim((e.clientX-last[0])*speed,(e.clientY-last[1])*speed);
+    const dx=(e.clientX-last[0])*speed,dy=(e.clientY-last[1])*speed;
+    if(local())local().move(dx,dy);else cam.aim(dx,dy);
   }
   refresh();
 });
-for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{
+for(const type of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(type,e=>{
   if(!pressed.delete(e.pointerId))return;
-  if(tap&&type==='pointerup')document.body.classList.toggle('clean');
+  if(tap&&type==='pointerup'){
+    if(tap.button){const button=tap.button;tap=null;button.click();refresh();return}
+    const hit=atlas?.hit(tap.x,tap.y);
+    if(hit)arrive(hit);else document.body.classList.toggle('clean');
+  }
   tap=null;refresh();
 });
-canvas.addEventListener('dblclick',()=>{document.body.classList.remove('clean');visit(cam.view==='galaxy'?'inside':'galaxy')});
+// Pointer release activates markers above. Leave native keyboard clicks intact.
+surface.addEventListener('click',e=>{
+  if(e.detail&&e.target.closest('button'))e.stopPropagation();
+},true);
+canvas.addEventListener('dblclick',()=>{document.body.classList.remove('clean');if(local())return;visit(cam.view==='galaxy'?'inside':'galaxy')});
 const shortcuts={1:'galaxy',2:'inside',3:'core'};
 const arrows={arrowleft:[.09,0],arrowright:[-.09,0],arrowup:[0,.09],arrowdown:[0,-.09]};
 window.addEventListener('keydown',e=>{
   if(modal||e.metaKey||e.altKey||e.ctrlKey)return;
   const k=e.key.toLowerCase();
   if(k==='tab')document.body.classList.remove('clean');
-  if(k==='escape'){document.body.classList.remove('clean');return}
+  if(k==='escape'){
+    if(document.body.classList.contains('clean'))document.body.classList.remove('clean');
+    else if(local()?.focused)atlas.select(-1);else depart();
+    return;
+  }
   if(e.target=== $('distance')&&k.startsWith('arrow'))return;
   if(k===' '&&e.target.closest('button')&&e.target.matches(':focus-visible'))return;
   if(k===' '){e.preventDefault();if(!e.repeat)toggle()}
@@ -208,6 +254,9 @@ window.addEventListener('keydown',e=>{
   else if(movie)return;
   else if(k==='h'){document.body.classList.toggle('clean')}
   else if(shortcuts[k])visit(shortcuts[k]);
+  else if(k==='4'&&atlas)atlas.list(false);
+  else if(local()&&arrows[k]){e.preventDefault();local().move(...arrows[k]);refresh()}
+  else if(local()&&['w','a','s','d','q','e','shift'].includes(k))return;
   else if(arrows[k]){e.preventDefault();takeControl();cam.aim(...arrows[k])}
   else if(['w','a','s','d','q','e','shift'].includes(k)){
     if(e.repeat)return;
@@ -225,7 +274,7 @@ document.addEventListener('visibilitychange',()=>{
 function fallback(error){
   if(movie)return;
   console.warn('Using rendered film',error);
-  movie=true;stopSensor();
+  depart();movie=true;stopSensor();
   document.body.className='movie';
   video.hidden=false;
   video.onplay=()=>playIcon(true);
@@ -238,10 +287,20 @@ function fallback(error){
 async function launch(){
   const data=await load();
   scene=new Galaxy(canvas,data);
+  atlas=new Atlas(scene,arrive,depart,panelChange);atlas.refresh=refresh;
   stars=landmarks(data.stars,SUN);
   canvas.addEventListener('webglcontextlost',()=>fallback('WebGL context lost'));
-  $('hint').textContent=mobile.matches?'Drag to explore  ·  Pinch to zoom':'Drag to explore  ·  Scroll to zoom';
+  $('hint').textContent=mobile.matches?'Tap a cyan star  ·  Pinch to zoom':'Click a cyan star  ·  Drag to explore  ·  Scroll to zoom';
   setTimeout(()=>$('hint').classList.add('hidden'),reduced.matches?6000:14400);
+  window.addEventListener('hashchange',()=>{
+    if(movie)return;
+    if(location.hash.startsWith('#system/'))atlas.openLink(location.hash);
+    else if(!location.hash)depart();
+  });
+  if(location.hash.startsWith('#system/')){
+    cam.stop();cam.pose=wide();cam.forming=null;
+    atlas.openLink(location.hash);
+  }
   resize();
 }
 launch().catch(fallback);

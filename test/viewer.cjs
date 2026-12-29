@@ -34,7 +34,29 @@ async function run(){
     const p=await page();
     await waitRadius(p,'181,000');
     assert.equal(await p.locator('#sun').isVisible(),true);
-    await p.click('#sun');await waitRadius(p,'26,600');
+    await p.click('#sun');
+    await p.waitForSelector('#visit:not([hidden])');
+    assert.equal(await p.textContent('#objectName'),'Solar System');
+    await p.click('button[aria-label="Explore Earth"]');
+    await p.waitForFunction(()=>document.getElementById('objectName').textContent==='Earth');
+    assert.match(await p.textContent('#facts'),/1 AU/);
+    await p.click('#next');
+    assert.equal(await p.textContent('#objectName'),'Mars');
+    await p.click('#choose');
+    await p.locator('#results button').filter({hasText:'Saturn'}).click();
+    assert.equal(await p.textContent('#objectName'),'Saturn');
+    await p.click('#orbitView');
+    await p.click('#otherSystems');
+    await p.fill('#find','trappist');
+    await p.click('#results button');
+    assert.equal(await p.textContent('#objectName'),'TRAPPIST-1');
+    assert.match(await p.textContent('#facts'),/7 planets/);
+    await p.click('#otherSystems');
+    await p.fill('#find','Barnard');
+    await p.locator('#results button').first().click();
+    assert.match(await p.textContent('#objectName'),/Barnard/);
+    await p.click('#leave');await waitRadius(p,'181,000');
+    await p.click('#inside');await waitRadius(p,'26,600');
     await p.waitForTimeout(320);
     const pixelSample=()=>p.evaluate(()=>{
       const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl2');
@@ -80,6 +102,15 @@ async function run(){
     assert.equal(await p.getAttribute('#play','aria-label'),'Resume motion');
     await p.close();
     const phone=await page(true,false,false);
+    await phone.tap('#systems');
+    await phone.locator('#results button').first().tap();
+    await phone.waitForSelector('#visit:not([hidden])');
+    // Take a point-in-time reading. The planet keeps moving along its orbit.
+    const earth=await phone.locator('button[aria-label="Explore Earth"]').boundingBox();
+    await phone.touchscreen.tap(earth.x+earth.width/2,earth.y+earth.height/2);
+    assert.equal(await phone.textContent('#objectName'),'Earth');
+    await phone.waitForTimeout(1850);
+    await phone.tap('#leave');
     await phone.tap('#galaxy');await waitRadius(phone,'181,000');
     await phone.tap('#inside');await waitRadius(phone,'26,600');await phone.waitForTimeout(270);
     await phone.tap('#inside');await phone.waitForTimeout(370);
@@ -91,7 +122,7 @@ async function run(){
     for(const [width,height] of [[320,568],[480,320],[768,1024],[844,390],[390,844]]){
       await phone.setViewportSize({width,height});await phone.waitForTimeout(100);
       assert.equal(await phone.evaluate(()=>document.body.scrollWidth<=innerWidth),true);
-      for(const id of ['galaxy','inside','core','plus','minus','play','replay','build']){
+      for(const id of ['galaxy','inside','core','plus','minus','play','replay','build','systems']){
         assert(await phone.evaluate(id=>{
           const el=document.getElementById(id);
           const b=el.getBoundingClientRect();

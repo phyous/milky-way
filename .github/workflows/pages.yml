@@ -30,10 +30,10 @@ jobs:
       - name: Check the static assets
         run: |
           cd public
-          for asset in LOCAL.txt OFL.txt capture.js disk.gz engine.js grotesk.woff2 index.html journey.js local.bin main.js mark.svg milky-way-1080.mp4 milky-way.mp4 motion.js navigate.js poster.webp shaders.js style.css ui.js; do
+          for asset in LOCAL.txt OFL.txt capture.js disk.gz engine.js grotesk.woff2 index.html journey.js local.bin main.js atlas.css atlas.js flight.js hosts.gz land.gz systems.js worlds.js mark.svg milky-way-1080.mp4 milky-way.mp4 motion.js navigate.js poster.webp shaders.js style.css ui.js; do
             test -s "$asset"
           done
-          gzip -t disk.gz
+          gzip -t disk.gz hosts.gz land.gz
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public

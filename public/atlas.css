@@ -1,0 +1,108 @@
+#effects,#markers,#visit,#approach{pointer-events:none}
+#effects{z-index:0}
+#markers{overflow:hidden;z-index:1}
+#markers button{pointer-events:auto;position:absolute;top:0;left:0;width:max-content;max-width:160px;white-space:nowrap;will-change:transform;text-shadow:0 1px 3px #000,0 0 6px #000,0 0 15px #000;color:#d8efff;font-size:12px;font-weight:500;gap:7px;transition:color .2s}
+#markers .host i{display:block;width:13px;height:13px;border-radius:50%;box-shadow:0 0 11px #45eaff61;border:1px solid #9ce9ff}
+#markers button:hover,#markers button:focus-visible{color:#fff}
+#markers .host:hover i{background:#b2eeff73;box-shadow:0 0 16px #5bdeffab}
+#markers button.planet{justify-content:flex-start;flex-direction:column;padding:0 4px 6px;height:auto;line-height:1.3;min-height:43px}
+#markers .planet i{display:block;border-radius:50%;border:1px solid transparent;flex:none}
+#markers .planet:is(:hover,:focus-visible) i{border-color:#c7f6ffab;box-shadow:0 0 15px #7bc7ff51}
+#markers .planet span{background:linear-gradient(90deg,transparent,#020b1780,transparent);border-radius:4px;padding:1px 6px}
+#markers .planet.onlyDisc span{visibility:hidden}
+#markers .planet.onlyDisc:hover span{visibility:visible}
+#systems{color:var(--blue)}
+#otherSystems{border:1px solid var(--stroke);padding:0 14px;border-radius:13px;background:var(--glass);font-size:14px;pointer-events:auto;gap:6px}
+#otherSystems svg,#choose svg{width:17px}
+#visit{position:fixed;left:var(--left);top:calc(var(--top) + 61px);width:min(342px,29vw);color:#eff8ff;text-shadow:0 2px 16px #000}
+#leave{gap:7px;color:var(--blue);font-size:14px;pointer-events:auto}
+#leave svg{width:16px}
+#readout{position:relative;overflow-wrap:anywhere;margin-top:clamp(15px,4.8vh,62px)}
+#category{color:var(--blue);letter-spacing:.14em}
+#objectName{font-size:clamp(24px,2.7vw,48px);font-weight:440;margin:9px 0 8px;line-height:1.05}
+#facts{font-size:14px;color:#e4ebfa;font-variant-numeric:tabular-nums}
+#annotation{margin-top:10px;font-size:14px;color:#bdcbd9;max-width:265px;line-height:1.45}
+#approach{position:fixed;bottom:21%;width:100%;text-align:center;text-shadow:0 1px 11px #03070e}
+#approach .micro{color:var(--blue)}
+#destination{font-size:clamp(26px,4vw,48px);font-weight:460;letter-spacing:-.04em}
+#planetNav button{width:auto}
+#orbitView,#choose{padding:0 17px}
+#planetNav #choose{gap:4px}
+body.trip :is(#zoom,#labels,#controls i,#otherSystems,#views){visibility:hidden}
+body.trip #controls{margin-left:auto}
+body.clean :is(#markers,#visit,#approach){visibility:hidden}
+body.clean #markers button{pointer-events:none}
+body.inSystem :is(#location,#motion,#views nav[aria-label=Viewpoints]){display:none}
+body.inSystem #hint{display:none}
+body.inSystem #controls{margin-left:auto}
+#directory{width:min(460px,93vw);padding-bottom:22px}
+#directory h2{margin-bottom:18px}
+#find{width:100%;font:inherit;border:1px solid var(--stroke);border-radius:12px;padding:12px 14px;background:#03071377;color:#fff}
+#results{max-height:min(49dvh,458px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#607e93 transparent;margin:15px -8px 0;padding:0 3px}
+#results button{width:100%;height:auto;min-height:59px;justify-content:start;gap:16px;text-align:left;padding:8px 12px;color:#edf7ff;border-radius:10px;font-size:15px}
+#results button:hover,#results button:focus-visible{background:#d2f2ff10;outline-offset:-2px}
+#results small{display:block;color:#a7bdce;margin-top:4px;font-size:12px}
+#results i{flex:none;display:block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#fffaf1 1%,var(--tint) 69%,#0006);box-shadow:0 0 17px -1px var(--tint)}
+#results i.globe{background:radial-gradient(circle at 30% 25%,#ffffff35,var(--tint) 31%,#070911 81%);box-shadow:none;width:22px;height:22px}
+#results button:after{content:'›';margin-left:auto;color:var(--blue);font-size:19px}
+#results p{margin-left:12px}
+@media(max-width:1080px){nav[aria-label=Viewpoints] button{width:102px;font-size:14px}#readout{margin-top:14px}}
+@media(max-width:920px){
+ nav[aria-label=Viewpoints] button{width:85px}
+ nav[aria-label=Viewpoints] svg{display:none}
+ #annotation{font-size:13px}
+}
+@media(max-width:780px){
+ nav[aria-label=Viewpoints] button{width:clamp(68px,21.9vw,84px);gap:0;font-size:13px}
+ #orbitView,#choose{padding:0 10px}
+ #planetNav button{width:auto;font-size:13px}
+ #visit{top:calc(var(--top) + 48px);width:calc(100% - var(--left) - var(--right))}
+ #leave{font-size:13px}
+ #readout{margin-top:10px}
+ #facts,#annotation,#markers button{font-size:12px}
+ #category{font-size:9px}
+ #objectName{margin:5px 0}
+ #annotation{max-width:320px;margin-top:6px}
+ #otherSystems{padding:0 9px;gap:1px;font-size:13px}
+ #results{max-height:45dvh}
+}
+@media(max-height:730px) and (orientation:portrait){
+ #annotation{display:none}
+ #readout{margin-top:0}
+ #visit{top:calc(var(--top) + 44px)}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #visit{width:27%;top:calc(var(--top) + 40px)}
+ #objectName{font-size:18px}
+ #facts,#annotation,#category{display:none}
+ #readout{margin-top:0}
+ #planetNav button{min-width:34px}
+ #otherSystems{font-size:12px;min-width:42px;padding:0 7px;height:35px}
+ #directory{padding-top:20px}
+ #directory h2{font-size:21px;margin:8px 0}
+ #results{max-height:40dvh}
+ #find{padding:6px 9px}
+}
+@media(max-width:720px) and (orientation:landscape){
+ nav[aria-label=Viewpoints] button{width:60px;font-size:12px}
+ #location .micro{display:none}
+}
+@media(max-width:556px) and (orientation:landscape){
+ #location{visibility:hidden}
+ #views{left:0;transform:none}
+ body.inSystem #views{left:51%;transform:translateX(-50%)}
+ #otherSystems svg{display:none}
+}
+header,footer,#visit,#zoom{z-index:2}
+#markers button.planet{padding:0;min-height:32px;min-width:32px;justify-content:center;align-items:center}
+#markers button.planet span{position:absolute;line-height:1.1}
+#markers button.planet.onlyDisc span{pointer-events:none}
+#planetNav button{white-space:nowrap}
+#markers button.host{background:radial-gradient(ellipse at 70% 50%,#050c1859,transparent 65%)}
+@media(max-width:780px){
+ #planetNav #orbitView,#planetNav #choose{padding-inline:12px}
+ #markers button.planet span{font-size:11px}
+}
+main{touch-action:none}
+#planetNav{width:max-content}
+@media(max-width:370px){#hint{font-size:11px}}

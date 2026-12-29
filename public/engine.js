@@ -103,6 +103,7 @@ export class Galaxy{
    for(const [key,unit] of [['field',0],['clouds',1],['scene',2]])if(u[key])gl.uniform1i(u[key],unit);
    return u;
   }
+  this.program=program;
   this.volume=program(quad,disk);this.screen=program(quad,finish);this.stars=program(starV,starF);
   function tex(unit,kind=gl.TEXTURE_2D){
    gl.activeTexture(gl.TEXTURE0+unit);

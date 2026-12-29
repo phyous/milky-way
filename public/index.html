@@ -10,6 +10,7 @@
 <link rel="icon" href="mark.svg">
 <link rel="preload" href="grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="atlas.css">
 <script type="module" src="main.js"></script>
 </head>
 <body class="loading">
@@ -17,10 +18,22 @@
   <img src="poster.webp" id="poster" alt="The Milky Way seen from above its spiral arms">
   <video id="film" muted playsinline loop hidden poster="poster.webp"></video>
   <canvas id="space" tabindex="0" aria-label="Interactive Milky Way. Drag to rotate, pinch or scroll to zoom. Arrow keys turn, W A S D fly, 1 through 3 select views."></canvas>
+  <canvas id="effects" aria-hidden="true"></canvas>
   <div id="skyLabels" class="live">
-    <button id="sun" aria-label="Go inside the Milky Way at the Sun"><i></i><span>Sun</span></button>
+    <button id="sun" aria-label="Fly to the Solar System"><i></i><span>Sun</span></button>
   </div>
+  <div id="markers" class="live"></div>
 </main>
+<div id="approach" hidden><div class="micro">Approaching</div><b id="destination"></b></div>
+<section id="visit" class="live" hidden>
+  <button id="leave"><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></svg><span>Back to galaxy</span></button>
+  <div id="readout">
+    <div class="micro" id="category"></div>
+    <h2 id="objectName"></h2>
+    <div id="facts"></div>
+    <div id="annotation"></div>
+  </div>
+</section>
 <header>
   <h1><img src="mark.svg" alt="">Milky Way</h1>
   <div class="tools">
@@ -46,12 +59,20 @@
   </div>
   <div class="live" id="views">
     <div id="hint"></div>
+    <nav aria-label="Explore system" id="planetNav" hidden>
+      <button id="previous" aria-label="Previous planet"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button id="orbitView" aria-label="Show all orbits">All orbits</button>
+      <button id="choose" aria-label="Choose planet" aria-haspopup="dialog"><span>Planets</span><svg viewBox="0 0 24 24"><path d="m7 9 5 5 5-5"/></svg></button>
+      <button id="next" aria-label="Next planet"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    </nav>
     <nav aria-label="Viewpoints">
       <button id="galaxy" aria-pressed="false"><svg viewBox="0 0 24 24"><g transform="rotate(-32,12,12)"><ellipse cx="12" cy="12" rx="10.4" ry="5.4"/><path d="M4 5c10-5 17 2 14 7-2 4-9 4-9 1M20 19c-10 5-17-2-14-7 2-4 9-4 9-1"/></g></svg>Galaxy</button>
       <button id="inside" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M12 6c.8 4.7 1.3 5.2 6 6-4.7.8-5.2 1.3-6 6-.8-4.7-1.3-5.2-6-6 4.7-.8 5.2-1.3 6-6Z"/></svg>Inside</button>
       <button id="core" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>Core</button>
+      <button id="systems" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M13.5 3a9 9 0 1 0 7.5 8"/><circle cx="19" cy="5" r="2.4"/></svg>Systems</button>
     </nav>
   </div>
+  <button id="otherSystems" class="live" hidden>Systems <svg viewBox="0 0 24 24"><path d="m7 9 5 5 5-5"/></svg></button>
   <span id="fallback" hidden>Film mode · 3D unavailable</span>
   <div id="controls" class="tools">
     <button id="motion" hidden aria-pressed="false" aria-label="Look around with phone"><svg viewBox="0 0 24 24"><rect x="7.5" y="2.5" width="9" height="19" rx="2"/><path d="M3.5 8c-2.7 1.6-2.7 5.4 0 7M20.5 8c2.7 1.6 2.7 5.4 0 7M11 18h2"/></svg></button>
@@ -62,6 +83,13 @@
   </div>
 </footer>
 <p id="notice" role="status"></p>
+<dialog id="directory" aria-labelledby="directoryName">
+  <div class="micro" id="entryCount">Star atlas</div>
+  <h2 id="directoryName">Star systems</h2>
+  <input id="find" type="search" placeholder="Find a system or planet" aria-label="Find a system or planet" autocomplete="off">
+  <div id="results"></div>
+  <button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+</dialog>
 <dialog id="remix" aria-labelledby="build-title">
   <div class="micro">Creative brief</div>
   <h2 id="build-title">Build your own</h2>
@@ -83,6 +111,7 @@
   <h2 id="info-title">Explore the Milky Way</h2>
   <p>Choose <strong>Inside</strong> to look out from the Sun in the Orion Arm. Choose it again to watch the stars form around you. The dark ribbon across the sky is dust blocking light from stars beyond it.</p>
   <p>Choose <strong>Galaxy</strong> to orbit the disk or <strong>Core</strong> to visit the central bulge. The glow comes from a crowd of stars. The central black hole is too small to see here.</p>
+  <p>Tap a cyan star marker or choose <strong>Systems</strong> to fly to a planetary system. Tap a planet for a close-up. Use the arrows to visit the next world or choose <strong>All orbits</strong> to pull back.</p>
   <dl>
     <dt>Drag</dt><dd>Orbit or look around</dd>
     <dt>Pinch or scroll</dt><dd>Move in or out</dd>
@@ -90,6 +119,7 @@
     <dt>Space · R</dt><dd>Pause or resume · replay</dd>
     <dt>Tap the sky · H</dt><dd>Hide or show controls</dd>
   </dl>
+  <p class="small">Host positions and orbital periods draw on the <a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener">NASA Exoplanet Archive</a>. This selection omits some planets. Sizes, spacing, speeds and starting positions are illustrative. Exoplanet surfaces are imagined. Earth’s coastlines come from Natural Earth.</p>
   <p class="small" id="sensorHelp" hidden>On a phone, tap the phone icon and allow motion access to look around from the Sun. Tap it again to stop.</p>
   <p class="small">This is an artistic model of a disk over 100,000 light-years wide. It places the Sun about <a href="https://arxiv.org/abs/1910.03357" target="_blank" rel="noopener">26,600 light-years</a> from the center. The bar, distant arms, dust and most stars are simulated.</p>
   <p class="small">68,559 local stars adapted from <a href="LOCAL.txt" target="_blank" rel="noopener">HYG v4.1 by David Nash / Astronexus, CC BY-SA 4.0</a>. Distances and colors are approximate.</p>

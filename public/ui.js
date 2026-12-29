@@ -39,6 +39,8 @@ export function installDialogs(onChange){
 
 Begin inside the scene. Let points of light materialize in a wave spreading outward from the viewer, settle into depth, then reveal the surrounding structure as if a hologram is forming around them. Let the viewer interrupt, stay inside, turn all the way around, or pull back to see the entire object.
 
+Where there are known planetary systems, make their stars selectable. Let the camera accelerate toward a chosen star and settle into an orbital view, with clickable planet close-ups and a way back to the sky. Distinguish catalogue values from artistic interpretations.
+
 Use WebGL with true camera translation, occlusion, parallax, and layered volumetric light and dust where appropriate. Design a distinctive, quiet full-screen interface. Provide one-touch viewpoints, drag, pinch, wheel, keyboard flight, replay, pause, optional motion controls and reduced motion support. Adapt quality on slower hardware and test portrait and landscape layouts.
 
 Bundle all runtime files locally with credits. Include a seamless 24-second square film in 2160px and 1080px sizes, a fallback for devices without WebGL, and a small animated GIF in the README. Make the site ready for GitHub Pages.`;
@@ -108,4 +110,5 @@ export function placeLabels(project,stars,width,height,nearby,sun){
   }
   place($('sun'),sun,nearby>.16);
   for(const {star,pos} of stars)place(star,pos,nearby<1.5);
+  return used;
 }
