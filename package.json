@@ -1,5 +1,11 @@
 {
   "name": "milky-way",
   "private": true,
-  "devDependencies": {"playwright": "1.66.1"}
+  "devDependencies": {
+    "playwright": "1.66.1"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "node test/geometry.mjs && node test/viewer.cjs && node test/viewer.cjs --webkit"
+  }
 }

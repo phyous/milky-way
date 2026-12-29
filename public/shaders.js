@@ -194,7 +194,7 @@ void main(){
     float m=clamp(pow(135./max(.001,d),.65),.5,18.);
     float farFade=smoothstep(-4.,15.,d-length(eye)+12.);
     atten=mix(1.,max(.024,trans),farFade*.86);
-    if(length(eye)<55.)atten=mix(1.,max(.006,trans),smoothstep(0.,27.,d));
+    atten=mix(mix(1.,max(.006,trans),smoothstep(0.,27.,d)),atten,smoothstep(45.,65.,length(eye)));
     lum=lum*m/(1.+.056*m)*mix(.77,1.36,smoothstep(8.,86.,d));
   }else if(kind<1.5){
     // Absolute V -> apparent magnitude at the observer.

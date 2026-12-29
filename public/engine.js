@@ -133,11 +133,11 @@ export class Galaxy{
    this.w=w;this.h=h;
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   }
-  function uniforms(u){
+  const uniforms=u=>{
    gl.useProgram(u.id);
    gl.uniform2f(u.screen,W,H);gl.uniform1f(u.focal,focal);
    gl.uniform3fv(u.eye,s.pos);gl.uniformMatrix3fv(u.camera,false,basis);
-   gl.uniform1f(u.build,s.build??1);gl.uniform1f(u.gain,s.gain??1);
+   gl.uniform1f(u.build,s.build??1);gl.uniform1f(u.gain,u===this.stars?1:s.gain??1);
    gl.uniform3fv(u.source,s.source||SUN);
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,this.frame);gl.viewport(0,0,w,h);

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04060b">
+<title>Milky Way — An interactive galaxy</title>
+<meta name="description" content="Watch a galaxy take shape around you. Look out from the Sun, fly toward the core or pull back to see the whole Milky Way in 3D.">
+<script>if(location.pathname.endsWith('/milky-way')) history.replaceState(null,'',location.pathname+'/'+location.search+location.hash)</script>
+<link rel="icon" href="mark.svg">
+<link rel="preload" href="grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body class="loading">
+<main>
+  <img src="poster.webp" id="poster" alt="The Milky Way seen from above its spiral arms">
+  <video id="film" muted playsinline loop hidden poster="poster.webp"></video>
+  <canvas id="space" tabindex="0" aria-label="Interactive Milky Way. Drag to rotate, pinch or scroll to zoom. Arrow keys turn, W A S D fly, 1 through 3 select views."></canvas>
+  <div id="skyLabels" class="live">
+    <button id="sun" aria-label="Go inside the Milky Way at the Sun"><i></i><span>Sun</span></button>
+  </div>
+</main>
+<header>
+  <h1><img src="mark.svg" alt="">Milky Way</h1>
+  <div class="tools">
+    <button data-open="remix" id="build" aria-label="Build your own" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><path d="M10 4c1 7 2 8 8 9-6 1-7 2-8 9-1-7-2-8-8-9 6-1 7-2 8-9ZM19 2v6m-3-3h6"/></svg>
+      <span>Build your own</span>
+    </button>
+    <i></i>
+    <button data-open="downloads" aria-label="Download film" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></button>
+    <button data-open="info" aria-label="About and controls" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.7V8" stroke-width="2"/></svg></button>
+    <button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3.5 9V4h5m7 0h5v5m0 6v5h-5m-7 0h-5v-5"/></svg></button>
+  </div>
+</header>
+<div id="loader" role="status">Forming galaxy</div>
+<div id="zoom" class="live">
+  <button id="plus" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></svg></button>
+  <div class="gauge"><i></i><input type="range" id="distance" aria-label="Zoom" min="0" max="1000" value="500" step="1"></div>
+  <button id="minus" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+</div>
+<footer>
+  <div id="location" class="live"><div class="micro">Distance to center</div>
+    <div><span id="value">26,600</span> <span id="units">ly</span></div>
+  </div>
+  <div class="live" id="views">
+    <div id="hint"></div>
+    <nav aria-label="Viewpoints">
+      <button id="galaxy" aria-pressed="false"><svg viewBox="0 0 24 24"><g transform="rotate(-32,12,12)"><ellipse cx="12" cy="12" rx="10.4" ry="5.4"/><path d="M4 5c10-5 17 2 14 7-2 4-9 4-9 1M20 19c-10 5-17-2-14-7 2-4 9-4 9-1"/></g></svg>Galaxy</button>
+      <button id="inside" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M12 6c.8 4.7 1.3 5.2 6 6-4.7.8-5.2 1.3-6 6-.8-4.7-1.3-5.2-6-6 4.7-.8 5.2-1.3 6-6Z"/></svg>Inside</button>
+      <button id="core" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>Core</button>
+    </nav>
+  </div>
+  <span id="fallback" hidden>Film mode · 3D unavailable</span>
+  <div id="controls" class="tools">
+    <button id="motion" hidden aria-pressed="false" aria-label="Look around with phone"><svg viewBox="0 0 24 24"><rect x="7.5" y="2.5" width="9" height="19" rx="2"/><path d="M3.5 8c-2.7 1.6-2.7 5.4 0 7M20.5 8c2.7 1.6 2.7 5.4 0 7M11 18h2"/></svg></button>
+    <button class="live" id="labels" aria-label="Hide star labels" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="m10.5 12.5 6-6H21M4 5h6"/></svg></button>
+    <i class="live"></i>
+    <button id="replay" aria-label="Replay formation"><svg viewBox="0 0 24 24"><path d="M3.5 4.5v6H9M4 10a8.4 8.4 0 1 1 1.3 7.1"/></svg></button>
+    <button id="play" aria-label="Pause motion"><svg viewBox="0 0 24 24" stroke="none" fill="currentColor"><path d="M7 5.5h3v13H7zm7 0h3v13h-3z"/></svg></button>
+  </div>
+</footer>
+<p id="notice" role="status"></p>
+<dialog id="remix" aria-labelledby="build-title">
+  <div class="micro">Creative brief</div>
+  <h2 id="build-title">Build your own</h2>
+  <p>Choose a place in the universe, then copy the brief into your coding assistant.</p>
+  <label for="target">Destination</label>
+  <input id="target" type="text" value="Andromeda Galaxy" maxlength="130" autocomplete="off" placeholder="A nebula, galaxy or star cluster">
+  <textarea id="brief" readonly aria-label="Creative brief"></textarea>
+  <button id="copy" class="primary">Copy brief</button>
+</dialog>
+<dialog id="downloads" aria-labelledby="download-title">
+  <div class="micro">Milky Way</div>
+  <h2 id="download-title">Download the flight</h2>
+  <p>A 24-second loop from the Sun to a view of the whole galaxy and back. Silent MP4 at 60 fps.</p>
+  <a class="file" href="milky-way-1080.mp4?download=1" download="milky-way-1080.mp4"><span>Mobile<small>1080 × 1080 · 13.6 MB</small></span></a>
+  <a class="file" href="milky-way.mp4?download=1" download="milky-way.mp4"><span>Full resolution<small>2160 × 2160 · 91.5 MB</small></span></a>
+</dialog>
+<dialog id="info" aria-labelledby="info-title">
+  <div class="micro">Field guide</div>
+  <h2 id="info-title">Explore the Milky Way</h2>
+  <p>Choose <strong>Inside</strong> to look out from the Sun in the Orion Arm. Choose it again to watch the stars form around you. The dark ribbon across the sky is dust blocking light from stars beyond it.</p>
+  <p>Choose <strong>Galaxy</strong> to orbit the disk or <strong>Core</strong> to visit the central bulge. The glow comes from a crowd of stars. The central black hole is too small to see here.</p>
+  <dl>
+    <dt>Drag</dt><dd>Orbit or look around</dd>
+    <dt>Pinch or scroll</dt><dd>Move in or out</dd>
+    <dt>W A S D · Q E</dt><dd>Fly · lower or rise</dd>
+    <dt>Space · R</dt><dd>Pause or resume · replay</dd>
+    <dt>Tap the sky · H</dt><dd>Hide or show controls</dd>
+  </dl>
+  <p class="small" id="sensorHelp" hidden>On a phone, tap the phone icon and allow motion access to look around from the Sun. Tap it again to stop.</p>
+  <p class="small">This is an artistic model of a disk over 100,000 light-years wide. It places the Sun about <a href="https://arxiv.org/abs/1910.03357" target="_blank" rel="noopener">26,600 light-years</a> from the center. The bar, distant arms, dust and most stars are simulated.</p>
+  <p class="small">68,559 local stars adapted from <a href="LOCAL.txt" target="_blank" rel="noopener">HYG v4.1 by David Nash / Astronexus, CC BY-SA 4.0</a>. Distances and colors are approximate.</p>
+</dialog>
+<noscript>Enable JavaScript to explore, or <a href="milky-way-1080.mp4?download=1">download the film</a>.</noscript>
+</body>
+</html>

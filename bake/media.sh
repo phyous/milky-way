@@ -64,7 +64,7 @@ preview() {
     "fps=$rate,scale=$width:$width:flags=lanczos,split[frames][sample];[sample]palettegen=max_colors=$colors[palette];[frames][palette]paletteuse=dither=$dither:diff_mode=rectangle" \
     -loop 0 -an "$gif" || return 1
   if (( $(bytes "$gif") < 10000000 )); then return 0; fi
-  if command -v gifsicle >/dev/null && gifsicle -O2 --lossy=55 "$gif" -o "$tmp/small.gif" && \
+  if command -v gifsicle >/dev/null && gifsicle -O2 --lossy=23 "$gif" -o "$tmp/small.gif" && \
        (( $(bytes "$tmp/small.gif") < 10000000 )); then
     mv "$tmp/small.gif" "$gif"
     return 0
@@ -76,7 +76,7 @@ if [[ "$mode" == --test ]]; then
   publish "$master" work/milky-way-test.mp4
   publish "$tmp/orbit.gif" work/orbit-test.gif
 else
-  preview 420 25/2 192 'bayer:bayer_scale=4' || preview 420 25/2 128 none || \
+  preview 384 25/2 192 'bayer:bayer_scale=4' || preview 384 25/2 192 none || \
     preview 420 10 96 none || preview 384 25/3 80 none || preview 320 25/4 48 none || \
     { echo 'Could not produce a preview under 10 MB' >&2; exit 1; }
   if [[ "$mode" == full ]]; then
